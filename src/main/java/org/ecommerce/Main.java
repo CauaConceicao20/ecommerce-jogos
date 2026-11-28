@@ -56,7 +56,8 @@ public class Main {
             	System.out.println("2. Colocar jogo no carrinho");
             	System.out.println("3. Remover jogo do carrinho");
             	System.out.println("4. Fazer pedido");
-            	System.out.println("5. Deslogar");
+            	System.out.println("5. Finalizar pedido");
+            	System.out.println("6. Deslogar");
             	System.out.println("0. Sair");
                 System.out.print("Opção: ");
                 String entradaLogado = scanner.nextLine().trim();
@@ -68,7 +69,8 @@ public class Main {
                 case 2 -> OPERACOES_CARRINHO.adicionarJogo();
                 case 3 -> OPERACOES_CARRINHO.removerJogo();
                 case 4 -> OPERACOES_PEDIDO.fazerPedido();
-                case 5 -> autenticacaoService.logout();
+                case 5 -> OPERACOES_PEDIDO.finalizarPedido();
+                case 6 -> autenticacaoService.logout();
                 case 0 -> System.out.println("Saindo...");
                 default -> System.out.println("Opção inválida.");
             }
