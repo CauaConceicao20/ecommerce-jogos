@@ -3,7 +3,7 @@ package org.ecommerce.services;
 import org.ecommerce.dao.JogoDao;
 import org.ecommerce.model.jogo.Jogo;
 
-import java.sql.SQLException;
+import java.util.List;
 
 public class JogoService {
 
@@ -11,6 +11,10 @@ public class JogoService {
 
     public Jogo salvar(Jogo jogo) {
         return jogoDao.inserir(jogo);
+    }
+
+    public List<Jogo> listarTodos() {
+        return jogoDao.listarTodos();
     }
 
     public int verificarEstoque(Long jogoId) {

@@ -7,8 +7,36 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 
 public class JogoDao {
+
+    public List<Jogo> listarTodos() {
+        String sql = "SELECT g.id, g.name, g.price, g.stock FROM public.games g WHERE g.active = TRUE ORDER BY g.name";
+        Connection conn = null;
+        PreparedStatement pstm = null;
+        List<Jogo> jogos = new ArrayList<>();
+        try {
+            conn = ConexaoBancoDados.obterConexao();
+            pstm = conn.prepareStatement(sql);
+            ResultSet rs = pstm.executeQuery();
+            while (rs.next()) {
+                Jogo jogo = new Jogo(rs.getString("name"), null, rs.getDouble("price"), rs.getInt("stock"));
+                jogo.setId(rs.getLong("id"));
+                jogos.add(jogo);
+            }
+            return jogos;
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return jogos;
+        } finally {
+            try {
+                if (pstm != null) pstm.close();
+                if (conn != null) conn.close();
+            } catch (SQLException e) { e.printStackTrace(); }
+        }
+    }
 
     public Jogo inserir(Jogo jogo) {
         String sql = "INSERT INTO public.games (name, description, price, stock, category_id) VALUES (?, ?, ?, ?, ?)";
