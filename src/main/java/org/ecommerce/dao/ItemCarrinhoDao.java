@@ -46,29 +46,16 @@ public class ItemCarrinhoDao {
         }
     }
 
-    public void removerItens(List<Long> itemIds) {
+    public void removerItens(List<Long> itemIds, Connection connExterna) throws SQLException {
         String sql = "DELETE FROM public.cart_items WHERE id = ?";
-
-        Connection conn = null;
-        PreparedStatement pstm = null;
-        try {
-            conn = ConexaoBancoDados.obterConexao();
-            conn.setAutoCommit(false);
-            pstm = conn.prepareStatement(sql);
+        Connection conn = connExterna != null ? connExterna : ConexaoBancoDados.obterConexao();
+        try (PreparedStatement pstm = conn.prepareStatement(sql)) {
             for (Long id : itemIds) {
                 pstm.setLong(1, id);
                 pstm.addBatch();
             }
             pstm.executeBatch();
-            conn.commit();
-        } catch (SQLException e) {
-            try { if (conn != null) conn.rollback(); } catch (SQLException ex) { ex.printStackTrace(); }
-            e.printStackTrace();
-        } finally {
-            try {
-                if (pstm != null) pstm.close();
-                if (conn != null) conn.close();
-            } catch (SQLException e) { e.printStackTrace(); }
+            if (connExterna == null) conn.close();
         }
     }
 
