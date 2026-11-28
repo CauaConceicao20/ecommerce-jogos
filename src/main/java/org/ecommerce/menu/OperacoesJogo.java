@@ -19,41 +19,40 @@ public class OperacoesJogo {
     }
 
     public void cadastrarJogo() {
-        System.out.print("Nome: ");
-        String nome = scanner.nextLine();
+        try {
+            System.out.print("Nome: ");
+            String nome = scanner.nextLine();
 
-        System.out.print("Descrição: ");
-        String descricao = scanner.nextLine();
+            System.out.print("Descrição: ");
+            String descricao = scanner.nextLine();
 
-        System.out.print("Preço: ");
-        double preco = Double.parseDouble(scanner.nextLine());
+            System.out.print("Preço: ");
+            double preco = Double.parseDouble(scanner.nextLine());
+            if (preco <= 0) { System.out.println("Preço deve ser maior que zero."); return; }
 
-        System.out.print("Estoque: ");
-        int estoque = Integer.parseInt(scanner.nextLine());
+            System.out.print("Estoque: ");
+            int estoque = Integer.parseInt(scanner.nextLine());
+            if (estoque <= 0) { System.out.println("Estoque deve ser maior que zero."); return; }
 
-        Set<Categoria> categorias = categoriaService.listarTodas();
-        System.out.println("\n=== Categorias ===");
-        categorias.forEach(c -> System.out.println(c.getId() + " - " + c.getNome()));
+            Set<Categoria> categorias = categoriaService.listarTodas();
+            System.out.println("\n=== Categorias ===");
+            categorias.forEach(c -> System.out.println(c.getId() + " - " + c.getNome()));
 
-        System.out.print("\nCódigo da categoria: ");
-        long categoriaId = Long.parseLong(scanner.nextLine());
+            System.out.print("\nCódigo da categoria: ");
+            long categoriaId = Long.parseLong(scanner.nextLine());
 
-        Categoria categoria = null;
-        for (Categoria c : categorias) {
-            if (c.getId().equals(categoriaId)) {
-                categoria = c;
-                break;
-            }
+            Categoria categoria = categorias.stream()
+                .filter(c -> c.getId().equals(categoriaId))
+                .findFirst().orElse(null);
+
+            if (categoria == null) { System.out.println("Categoria não encontrada."); return; }
+
+            Jogo jogo = new Jogo(nome, descricao, preco, estoque);
+            jogo.setCategoria(categoria);
+            Jogo salvo = jogoService.salvar(jogo);
+            System.out.println("Jogo cadastrado com ID: " + salvo.getId());
+        } catch (NumberFormatException e) {
+            System.out.println("Valor inválido: informe um número válido.");
         }
-
-        if (categoria == null) {
-            System.out.println("Categoria não encontrada.");
-            return;
-        }
-
-        Jogo jogo = new Jogo(nome, descricao, preco, estoque);
-        jogo.setCategoria(categoria);
-        Jogo salvo = jogoService.salvar(jogo);
-        System.out.println("Jogo cadastrado com ID: " + salvo.getId());
     }
 }
