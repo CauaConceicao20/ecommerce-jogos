@@ -8,6 +8,8 @@ import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.stream.Collectors;
 
 public final class InicializadorBancoDados {
@@ -30,12 +32,40 @@ public final class InicializadorBancoDados {
 
         try (Connection conexao = ConexaoBancoDados.obterConexao();
              Statement instrucao = conexao.createStatement()) {
-            for (String comando : sql.split(";")) {
+            for (String comando : splitSql(sql)) {
                 String comandoLimpo = comando.trim();
                 if (!comandoLimpo.isEmpty()) {
                     instrucao.execute(comandoLimpo);
                 }
             }
         }
+    }
+
+    private static List<String> splitSql(String sql) {
+        List<String> comandos = new ArrayList<>();
+        StringBuilder atual = new StringBuilder();
+        boolean dentroDollar = false;
+
+        for (int i = 0; i < sql.length(); i++) {
+            char c = sql.charAt(i);
+
+            if (!dentroDollar && sql.startsWith("$$", i)) {
+                dentroDollar = true;
+                atual.append("$$");
+                i++;
+            } else if (dentroDollar && sql.startsWith("$$", i)) {
+                dentroDollar = false;
+                atual.append("$$");
+                i++;
+            } else if (!dentroDollar && c == ';') {
+                comandos.add(atual.toString());
+                atual.setLength(0);
+            } else {
+                atual.append(c);
+            }
+        }
+
+        if (!atual.toString().trim().isEmpty()) comandos.add(atual.toString());
+        return comandos;
     }
 }
