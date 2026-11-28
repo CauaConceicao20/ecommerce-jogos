@@ -106,7 +106,6 @@ CREATE TABLE IF NOT EXISTS public.cart_items (
     CONSTRAINT uq_cart_game UNIQUE (cart_id, game_id)
 );
 
-
 INSERT INTO public.roles (name, description) VALUES ('ADMIN', 'Administrador do sistema');
 
 INSERT INTO public.users (name, email, password, phone, role_id)
@@ -123,8 +122,58 @@ INSERT INTO public.categories (name, description) VALUES
     ('Esporte', 'Jogos esportivos'),
     ('Estratégia', 'Jogos de estratégia e planejamento');
 
+INSERT INTO public.games (name, description, price, stock, category_id) VALUES
+    ('God of War',          'Aventura mitológica nórdica',         199.90, 10, (SELECT id FROM public.categories WHERE name = 'Ação')),
+    ('Dark Souls III',      'RPG de ação desafiador',              149.90,  8, (SELECT id FROM public.categories WHERE name = 'RPG')),
+    ('FIFA 25',             'Simulador de futebol',                299.90, 15, (SELECT id FROM public.categories WHERE name = 'Esporte')),
+    ('The Witcher 3',       'RPG de mundo aberto',                 99.90,  5, (SELECT id FROM public.categories WHERE name = 'RPG')),
+    ('Minecraft',           'Construção e sobrevivência',          79.90, 20, (SELECT id FROM public.categories WHERE name = 'Aventura')),
+    ('Age of Empires IV',   'Estratégia em tempo real',            149.90,  7, (SELECT id FROM public.categories WHERE name = 'Estratégia')),
+    ('Sekiro',              'Ação samurai desafiadora',            179.90,  3, (SELECT id FROM public.categories WHERE name = 'Ação')),
+    ('Hollow Knight',       'Aventura subterrânea indie',          49.90, 12, (SELECT id FROM public.categories WHERE name = 'Aventura')),
+    ('Civilization VI',     'Estratégia de construção de império', 129.90,  6, (SELECT id FROM public.categories WHERE name = 'Estratégia')),
+    ('NBA 2K25',            'Simulador de basquete',               249.90,  9, (SELECT id FROM public.categories WHERE name = 'Esporte'));
+
 INSERT INTO public.status (name, description) VALUES
     ('PENDENTE',    'Pedido aguardando pagamento'),
     ('PAGO',        'Pagamento confirmado'),
     ('ENVIADO',     'Pedido enviado ao cliente'),
     ('CANCELADO',   'Pedido cancelado');
+
+CREATE OR REPLACE FUNCTION public.reduzir_estoque(p_game_id BIGINT, p_quantidade INT)
+RETURNS VOID
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    UPDATE public.games SET stock = stock - p_quantidade, updated_at = NOW()
+    WHERE id = p_game_id AND stock >= p_quantidade;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Estoque insuficiente para o jogo %.', p_game_id;
+    END IF;
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE public.finalizar_pedido(p_order_id BIGINT)
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_item RECORD;
+BEGIN
+    FOR v_item IN
+        SELECT game_id, quantity FROM public.order_items WHERE order_id = p_order_id
+    LOOP
+        PERFORM public.reduzir_estoque(v_item.game_id, v_item.quantity);
+    END LOOP;
+
+    UPDATE public.orders
+    SET status_id = (SELECT id FROM public.status WHERE name = 'PAGO'), updated_at = NOW()
+    WHERE id = p_order_id;
+
+EXCEPTION WHEN OTHERS THEN
+    UPDATE public.orders
+    SET status_id = (SELECT id FROM public.status WHERE name = 'CANCELADO'), updated_at = NOW()
+    WHERE id = p_order_id;
+    RAISE;
+END;
+$$;
