@@ -1,30 +1,61 @@
 package org.ecommerce.menu;
 
 import org.ecommerce.dao.ItemCarrinhoDao;
-import org.ecommerce.dao.PedidoDao;
-import org.ecommerce.dao.StatusDao;
 import org.ecommerce.model.carrinho.ItemCarrinho;
 import org.ecommerce.model.pedido.ItemPedido;
 import org.ecommerce.model.pedido.Pedido;
-import org.ecommerce.model.pedido.Status;
 import org.ecommerce.model.usuario.Usuario;
 import org.ecommerce.services.AutenticacaoService;
+import org.ecommerce.services.PedidoService;
 
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
+import org.postgresql.util.PSQLException;
 
 public class OperacoesPedido {
 
     private final Scanner scanner;
     private final ItemCarrinhoDao itemCarrinhoDao = new ItemCarrinhoDao();
-    private final PedidoDao pedidoDao = new PedidoDao();
-    private final StatusDao statusDao = new StatusDao();
+    private final PedidoService pedidoService = new PedidoService();
     private final AutenticacaoService autenticacaoService;
 
     public OperacoesPedido(Scanner scanner, AutenticacaoService autenticacaoService) {
         this.scanner = scanner;
         this.autenticacaoService = autenticacaoService;
+    }
+
+    public void finalizarPedido() {
+        Usuario usuario = autenticacaoService.retornaUsuarioLogado();
+        List<Pedido> pedidos = pedidoService.listarPorUsuario(usuario.getId());
+
+        if (pedidos.isEmpty()) {
+            System.out.println("Você não possui pedidos.");
+            return;
+        }
+
+        System.out.println("\n=== Seus Pedidos ===");
+        System.out.printf("%-5s %-10s %-15s%n", "ID", "Total", "Status");
+        for (Pedido p : pedidos) {
+            System.out.printf("%-5d R$ %-8.2f %-15s%n", p.getId(), p.getTotal(), p.getStatus().getName());
+        }
+
+        System.out.print("\nDigite o ID do pedido para finalizar: ");
+        String entrada = scanner.nextLine().trim();
+        if (entrada.isEmpty()) return;
+
+        Pedido pedido = new Pedido();
+        pedido.setId(Long.parseLong(entrada));
+        try {
+            pedidoService.finalizarPedido(pedido);
+            System.out.printf("Pedido #%d finalizado com sucesso!%n", pedido.getId());
+        } catch (SQLException e) {
+            String msg = e instanceof PSQLException
+                ? ((PSQLException) e).getServerErrorMessage().getMessage()
+                : e.getMessage();
+            System.out.println("Erro ao finalizar pedido: " + msg);
+        }
     }
 
     public void fazerPedido() {
@@ -86,19 +117,12 @@ public class OperacoesPedido {
             return;
         }
 
-        Status statusPendente = statusDao.buscarPorNome("PENDENTE");
-        if (statusPendente == null) {
-            System.out.println("Erro: status PENDENTE não encontrado.");
-            return;
-        }
-
         int quantidadeTotal = itensPedido.stream().mapToInt(ItemPedido::getQuantidade).sum();
         double totalPedido = itensPedido.stream()
             .mapToDouble(i -> i.getPreco() * i.getQuantidade()).sum();
 
         Pedido pedido = new Pedido();
         pedido.setUsuario(usuario);
-        pedido.setStatus(statusPendente);
         pedido.setQuantidade(quantidadeTotal);
         pedido.setTotal(totalPedido);
 
@@ -106,13 +130,15 @@ public class OperacoesPedido {
             item.setPedido(pedido);
         }
 
-        Pedido criado = pedidoDao.criarPedidoCompleto(pedido, itensPedido);
-        if (criado == null) {
-            System.out.println("Erro ao criar pedido.");
-            return;
+        try {
+            Pedido criado = pedidoService.criarPedido(pedido, itensPedido, idsRemover);
+            if (criado == null) {
+                System.out.println("Erro ao criar pedido.");
+                return;
+            }
+            System.out.printf("Pedido #%d criado com sucesso! Total: R$ %.2f%n", criado.getId(), totalPedido);
+        } catch (IllegalStateException e) {
+            System.out.println("Erro: " + e.getMessage());
         }
-
-        itemCarrinhoDao.removerItens(idsRemover);
-        System.out.printf("Pedido #%d criado com sucesso! Total: R$ %.2f%n", criado.getId(), totalPedido);
     }
 }
