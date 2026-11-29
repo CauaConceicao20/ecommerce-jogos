@@ -96,28 +96,4 @@ public class JogoDao {
         }
     }
 
-    public void reduzirEstoque(Long jogoId, int quantidade) {
-        String sql = "UPDATE public.games SET stock = stock - ? WHERE id = ? AND stock >= ?";
-
-        Connection conn = null;
-        PreparedStatement pstm = null;
-        try {
-            conn = ConexaoBancoDados.obterConexao();
-            pstm = conn.prepareStatement(sql);
-            pstm.setInt(1, quantidade);
-            pstm.setLong(2, jogoId);
-            pstm.setInt(3, quantidade);
-            int linhasAfetadas = pstm.executeUpdate();
-            if (linhasAfetadas == 0) throw new SQLException("Estoque insuficiente.");
-        } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            try {
-                if (pstm != null) pstm.close();
-                if (conn != null) conn.close();
-            } catch (SQLException e) {
-                e.printStackTrace();
-            }
-        }
-    }
 }

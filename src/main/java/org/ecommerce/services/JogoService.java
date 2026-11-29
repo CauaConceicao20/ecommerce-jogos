@@ -21,7 +21,4 @@ public class JogoService {
         return jogoDao.verificarEstoque(jogoId);
     }
 
-    public void reduzirEstoque(Long jogoId, int quantidade) {
-        jogoDao.reduzirEstoque(jogoId, quantidade);
-    }
 }
