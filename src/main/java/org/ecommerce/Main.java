@@ -4,6 +4,7 @@ import org.ecommerce.config.InicializadorBancoDados;
 import org.ecommerce.menu.OperacoesCarrinho;
 import org.ecommerce.menu.OperacoesJogo;
 import org.ecommerce.menu.OperacoesPedido;
+import org.ecommerce.menu.OperacoesRelatorio;
 import org.ecommerce.menu.OperacoesUsuario;
 import org.ecommerce.services.AutenticacaoService;
 
@@ -18,6 +19,7 @@ public class Main {
     private static final OperacoesJogo OPERACOES_JOGO = new OperacoesJogo(scanner);
     private static final OperacoesPedido OPERACOES_PEDIDO = new OperacoesPedido(scanner, autenticacaoService);
     private static final OperacoesCarrinho OPERACOES_CARRINHO = new OperacoesCarrinho(scanner, autenticacaoService);
+    private static final OperacoesRelatorio OPERACOES_RELATORIO = new OperacoesRelatorio(scanner);
 
     public static void main(String[] args) {
         try {
@@ -57,6 +59,7 @@ public class Main {
             	System.out.println("3. Remover jogo do carrinho");
             	System.out.println("4. Fazer pedido");
             	System.out.println("5. Deslogar");
+            	if (administrador()) System.out.println("6. Relatórios");
             	System.out.println("0. Sair");
                 System.out.print("Opção: ");
                 String entradaLogado = scanner.nextLine().trim();
@@ -69,11 +72,21 @@ public class Main {
                 case 3 -> OPERACOES_CARRINHO.removerJogo();
                 case 4 -> OPERACOES_PEDIDO.fazerPedido();
                 case 5 -> autenticacaoService.logout();
+                case 6 -> {
+                    if (administrador()) OPERACOES_RELATORIO.menu();
+                    else System.out.println("Acesso restrito ao administrador.");
+                }
                 case 0 -> System.out.println("Saindo...");
                 default -> System.out.println("Opção inválida.");
             }
                 }
             
         } while (opcao != 0);
+    }
+    private static boolean administrador() {
+        var usuario = autenticacaoService.retornaUsuarioLogado();
+
+        return usuario != null && usuario.getRole() != null
+                && "ADMIN".equals(usuario.getRole().getNome());
     }
 }
