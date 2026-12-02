@@ -1,3 +1,8 @@
+DROP VIEW IF EXISTS public.vw_jogos_mais_vendidos;
+DROP VIEW IF EXISTS public.vw_clientes_mais_compraram;
+DROP VIEW IF EXISTS public.vw_arrecadacao_categoria;
+DROP VIEW IF EXISTS public.vw_pedidos_por_status;
+DROP VIEW IF EXISTS public.vw_itens_pedido;
 DROP TABLE IF EXISTS public.cart_items;
 DROP TABLE IF EXISTS public.carts;
 DROP TABLE IF EXISTS public.order_items;
@@ -177,3 +182,46 @@ EXCEPTION WHEN OTHERS THEN
     RAISE;
 END;
 $$;
+
+CREATE OR REPLACE VIEW public.vw_itens_pedido AS
+SELECT
+    p.id AS pedido_id,
+    u.id AS cliente_id,
+    u.name AS cliente,
+    j.id AS jogo_id,
+    j.name AS jogo,
+    j.category_id AS categoria_id,
+    c.name AS categoria,
+    s.name AS status,
+    i.quantity AS quantidade,
+    i.price AS preco_unitario,
+    i.quantity * i.price AS total_item
+FROM public.orders p
+JOIN public.users u ON u.id = p.user_id
+JOIN public.status s ON s.id = p.status_id
+LEFT JOIN public.order_items i ON i.order_id = p.id
+LEFT JOIN public.games j ON j.id = i.game_id
+LEFT JOIN public.categories c ON c.id = j.category_id;
+
+CREATE OR REPLACE VIEW public.vw_jogos_mais_vendidos AS
+SELECT jogo_id, jogo, SUM(quantidade) AS total_vendido
+FROM public.vw_itens_pedido
+WHERE status IN ('PAGO', 'ENVIADO')
+AND jogo_id IS NOT NULL
+GROUP BY jogo_id, jogo
+ORDER BY total_vendido DESC, jogo_id;
+
+CREATE OR REPLACE VIEW public.vw_clientes_mais_compraram AS
+SELECT cliente_id, cliente,
+       COUNT(DISTINCT pedido_id) AS total_pedidos
+FROM public.vw_itens_pedido
+WHERE status IN ('PAGO', 'ENVIADO')
+GROUP BY cliente_id, cliente
+HAVING COUNT(DISTINCT pedido_id) > 1
+ORDER BY total_pedidos DESC, cliente_id;
+
+CREATE OR REPLACE VIEW public.vw_pedidos_por_status AS
+SELECT status,
+       COUNT(DISTINCT pedido_id) AS total_pedidos
+FROM public.vw_itens_pedido
+GROUP BY status;
