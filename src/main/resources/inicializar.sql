@@ -225,3 +225,12 @@ SELECT status,
        COUNT(DISTINCT pedido_id) AS total_pedidos
 FROM public.vw_itens_pedido
 GROUP BY status;
+
+CREATE OR REPLACE VIEW public.vw_arrecadacao_categoria AS
+SELECT categoria_id, categoria,
+       SUM(total_item) AS total_arrecadado
+FROM public.vw_itens_pedido
+WHERE status IN ('PAGO', 'ENVIADO')
+  AND categoria_id IS NOT NULL
+GROUP BY categoria_id, categoria
+ORDER BY total_arrecadado DESC, categoria_id;

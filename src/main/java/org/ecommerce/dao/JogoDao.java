@@ -71,6 +71,65 @@ public class JogoDao {
         }
     }
 
+    public void atualizar(Jogo jogo) {
+        String sql = "UPDATE public.games SET name = ?, description = ?, price = ?, stock = ?, updated_at = NOW() WHERE id = ?";
+        Connection conn = null;
+        PreparedStatement pstm = null;
+        try {
+            conn = ConexaoBancoDados.obterConexao();
+            pstm = conn.prepareStatement(sql);
+            pstm.setString(1, jogo.getNome());
+            pstm.setString(2, jogo.getDescricao());
+            pstm.setDouble(3, jogo.getPreco());
+            pstm.setInt(4, jogo.getEstoque());
+            pstm.setLong(5, jogo.getId());
+            pstm.executeUpdate();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        } finally {
+            try {
+                if (pstm != null) pstm.close();
+                if (conn != null) conn.close();
+            } catch (SQLException e) { e.printStackTrace(); }
+        }
+    }
+
+    public void desativar(Long id) {
+        String sql = "UPDATE public.games SET active = FALSE, updated_at = NOW() WHERE id = ?";
+        Connection conn = null;
+        PreparedStatement pstm = null;
+        try {
+            conn = ConexaoBancoDados.obterConexao();
+            pstm = conn.prepareStatement(sql);
+            pstm.setLong(1, id);
+            pstm.executeUpdate();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        } finally {
+            try {
+                if (pstm != null) pstm.close();
+                if (conn != null) conn.close();
+            } catch (SQLException e) { e.printStackTrace(); }
+        }
+    }
+
+    public void deletar(Long id) throws SQLException {
+        String sql = "DELETE FROM public.games WHERE id = ?";
+        Connection conn = null;
+        PreparedStatement pstm = null;
+        try {
+            conn = ConexaoBancoDados.obterConexao();
+            pstm = conn.prepareStatement(sql);
+            pstm.setLong(1, id);
+            pstm.executeUpdate();
+        } finally {
+            try {
+                if (pstm != null) pstm.close();
+                if (conn != null) conn.close();
+            } catch (SQLException e) { e.printStackTrace(); }
+        }
+    }
+
     public int verificarEstoque(Long jogoId) {
         String sql = "SELECT stock FROM public.games WHERE id = ?";
 

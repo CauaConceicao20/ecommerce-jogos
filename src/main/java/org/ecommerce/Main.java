@@ -16,7 +16,7 @@ public class Main {
     private static final Scanner scanner = new Scanner(System.in);
     private static final AutenticacaoService autenticacaoService = new AutenticacaoService();
     private static final OperacoesUsuario OPERACOES_USUARIO = new OperacoesUsuario(scanner, autenticacaoService);
-    private static final OperacoesJogo OPERACOES_JOGO = new OperacoesJogo(scanner);
+    private static final OperacoesJogo OPERACOES_JOGO = new OperacoesJogo(scanner, autenticacaoService);
     private static final OperacoesPedido OPERACOES_PEDIDO = new OperacoesPedido(scanner, autenticacaoService);
     private static final OperacoesCarrinho OPERACOES_CARRINHO = new OperacoesCarrinho(scanner, autenticacaoService);
     private static final OperacoesRelatorio OPERACOES_RELATORIO = new OperacoesRelatorio(scanner);
@@ -54,34 +54,38 @@ public class Main {
                     default -> System.out.println("Opção inválida.");
                 }
             } else {
-            	System.out.println("1. Cadastrar jogo");
-            	System.out.println("2. Colocar jogo no carrinho");
-            	System.out.println("3. Remover jogo do carrinho");
-            	System.out.println("4. Fazer pedido");
-            	System.out.println("5. Finalizar pedido");
-            	System.out.println("6. Deslogar");
-            	if (administrador()) System.out.println("7. Relatórios");
-            	System.out.println("0. Sair");
+                System.out.println("1. Colocar jogo no carrinho");
+                System.out.println("2. Remover jogo do carrinho");
+                System.out.println("3. Fazer pedido");
+                System.out.println("4. Finalizar pedido");
+                System.out.println("5. Deslogar");
+                if (administrador()) System.out.println("6. Cadastrar jogo");
+                if (administrador()) System.out.println("7. Editar jogo");
+                if (administrador()) System.out.println("8. Remover jogo");
+                if (administrador()) System.out.println("9. Relatórios");
+                System.out.println("0. Sair");
                 System.out.print("Opção: ");
                 String entradaLogado = scanner.nextLine().trim();
                 if (entradaLogado.isEmpty()) continue;
                 opcao = Integer.parseInt(entradaLogado);
 
                 switch (opcao) {
-                case 1 -> OPERACOES_JOGO.cadastrarJogo();
-                case 2 -> OPERACOES_CARRINHO.adicionarJogo();
-                case 3 -> OPERACOES_CARRINHO.removerJogo();
-                case 4 -> OPERACOES_PEDIDO.fazerPedido();
-                case 5 -> OPERACOES_PEDIDO.finalizarPedido();
-                case 6 -> autenticacaoService.logout();
-                case 7 -> {
-                    if (administrador()) OPERACOES_RELATORIO.menu();
-                    else System.out.println("Acesso restrito ao administrador.");
+                    case 1 -> OPERACOES_CARRINHO.adicionarJogo();
+                    case 2 -> OPERACOES_CARRINHO.removerJogo();
+                    case 3 -> OPERACOES_PEDIDO.fazerPedido();
+                    case 4 -> OPERACOES_PEDIDO.finalizarPedido();
+                    case 5 -> autenticacaoService.logout();
+                    case 6 -> OPERACOES_JOGO.cadastrarJogo();
+                    case 7 -> OPERACOES_JOGO.editarJogo();
+                    case 8 -> OPERACOES_JOGO.desativarJogo();
+                    case 9 -> {
+                        if (administrador()) OPERACOES_RELATORIO.menu();
+                        else System.out.println("Acesso restrito ao administrador.");
+                    }
+                    case 0 -> System.out.println("Saindo...");
+                    default -> System.out.println("Opção inválida.");
                 }
-                case 0 -> System.out.println("Saindo...");
-                default -> System.out.println("Opção inválida.");
             }
-                }
             
         } while (opcao != 0);
     }
