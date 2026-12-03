@@ -145,6 +145,49 @@ INSERT INTO public.status (name, description) VALUES
     ('ENVIADO',     'Pedido enviado ao cliente'),
     ('CANCELADO',   'Pedido cancelado');
 
+INSERT INTO public.roles (name, description) VALUES ('USER', 'Usuário comum');
+
+INSERT INTO public.users (name, email, password, phone, role_id) VALUES
+    ('João Silva',  'joao@email.com',  'joao123',  '11999990001', (SELECT id FROM public.roles WHERE name = 'USER')),
+    ('Maria Souza', 'maria@email.com', 'maria123', '11999990002', (SELECT id FROM public.roles WHERE name = 'USER'));
+
+INSERT INTO public.carts (user_id)
+SELECT id FROM public.users WHERE email IN ('joao@email.com', 'maria@email.com');
+
+-- Pedidos de João (3 pedidos: 2 PAGO, 1 ENVIADO)
+INSERT INTO public.orders (quantity, total, user_id, status_id) VALUES
+    (2, 349.80, (SELECT id FROM public.users WHERE email = 'joao@email.com'),  (SELECT id FROM public.status WHERE name = 'PAGO')),
+    (1, 199.90, (SELECT id FROM public.users WHERE email = 'joao@email.com'),  (SELECT id FROM public.status WHERE name = 'ENVIADO')),
+    (2, 229.80, (SELECT id FROM public.users WHERE email = 'joao@email.com'),  (SELECT id FROM public.status WHERE name = 'PAGO'));
+
+-- Pedidos de Maria (2 pedidos: 1 PAGO, 1 CANCELADO)
+INSERT INTO public.orders (quantity, total, user_id, status_id) VALUES
+    (2, 449.80, (SELECT id FROM public.users WHERE email = 'maria@email.com'), (SELECT id FROM public.status WHERE name = 'PAGO')),
+    (1, 149.90, (SELECT id FROM public.users WHERE email = 'maria@email.com'), (SELECT id FROM public.status WHERE name = 'CANCELADO'));
+
+-- Itens pedido 1 de João - God of War x1 + Minecraft x1
+INSERT INTO public.order_items (quantity, price, order_id, game_id) VALUES
+    (1, 199.90, (SELECT id FROM public.orders WHERE user_id = (SELECT id FROM public.users WHERE email = 'joao@email.com') ORDER BY id LIMIT 1 OFFSET 0), (SELECT id FROM public.games WHERE name = 'God of War')),
+    (1,  79.90, (SELECT id FROM public.orders WHERE user_id = (SELECT id FROM public.users WHERE email = 'joao@email.com') ORDER BY id LIMIT 1 OFFSET 0), (SELECT id FROM public.games WHERE name = 'Minecraft'));
+
+-- Itens pedido 2 de João - God of War x1
+INSERT INTO public.order_items (quantity, price, order_id, game_id) VALUES
+    (1, 199.90, (SELECT id FROM public.orders WHERE user_id = (SELECT id FROM public.users WHERE email = 'joao@email.com') ORDER BY id LIMIT 1 OFFSET 1), (SELECT id FROM public.games WHERE name = 'God of War'));
+
+-- Itens pedido 3 de João - Hollow Knight x1 + Sekiro x1
+INSERT INTO public.order_items (quantity, price, order_id, game_id) VALUES
+    (1,  49.90, (SELECT id FROM public.orders WHERE user_id = (SELECT id FROM public.users WHERE email = 'joao@email.com') ORDER BY id LIMIT 1 OFFSET 2), (SELECT id FROM public.games WHERE name = 'Hollow Knight')),
+    (1, 179.90, (SELECT id FROM public.orders WHERE user_id = (SELECT id FROM public.users WHERE email = 'joao@email.com') ORDER BY id LIMIT 1 OFFSET 2), (SELECT id FROM public.games WHERE name = 'Sekiro'));
+
+-- Itens pedido 1 de Maria - FIFA 25 x1 + NBA 2K25 x1
+INSERT INTO public.order_items (quantity, price, order_id, game_id) VALUES
+    (1, 299.90, (SELECT id FROM public.orders WHERE user_id = (SELECT id FROM public.users WHERE email = 'maria@email.com') ORDER BY id LIMIT 1 OFFSET 0), (SELECT id FROM public.games WHERE name = 'FIFA 25')),
+    (1, 249.90, (SELECT id FROM public.orders WHERE user_id = (SELECT id FROM public.users WHERE email = 'maria@email.com') ORDER BY id LIMIT 1 OFFSET 0), (SELECT id FROM public.games WHERE name = 'NBA 2K25'));
+
+-- Itens pedido 2 de Maria - Dark Souls III x1 (CANCELADO, não aparece nos relatórios)
+INSERT INTO public.order_items (quantity, price, order_id, game_id) VALUES
+    (1, 149.90, (SELECT id FROM public.orders WHERE user_id = (SELECT id FROM public.users WHERE email = 'maria@email.com') ORDER BY id LIMIT 1 OFFSET 1), (SELECT id FROM public.games WHERE name = 'Dark Souls III'));
+
 CREATE OR REPLACE FUNCTION public.reduzir_estoque(p_game_id BIGINT, p_quantidade INT)
 RETURNS VOID
 LANGUAGE plpgsql

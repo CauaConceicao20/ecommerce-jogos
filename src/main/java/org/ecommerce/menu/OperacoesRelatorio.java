@@ -28,10 +28,10 @@ public class OperacoesRelatorio {
 
             try {
                 switch (opcao) {
-                    case "1" -> exibir(relatorioDao.jogosMaisVendidos());
-                    case "2" -> exibir(relatorioDao.clientesQueMaisCompraram());
-                    case "3" -> exibir(relatorioDao.arrecadacaoPorCategoria());
-                    case "4" -> exibir(relatorioDao.pedidosPorStatus());
+                    case "1" -> exibir("Jogos Mais Vendidos", new String[]{"Jogo", "Qtd. Vendida"}, relatorioDao.jogosMaisVendidos());
+                    case "2" -> exibir("Clientes que Mais Compraram", new String[]{"Cliente", "Total de Pedidos"}, relatorioDao.clientesQueMaisCompraram());
+                    case "3" -> exibir("Arrecadação por Categoria", new String[]{"Categoria", "Total Arrecadado"}, relatorioDao.arrecadacaoPorCategoria());
+                    case "4" -> exibir("Pedidos por Status", new String[]{"Status", "Total de Pedidos"}, relatorioDao.pedidosPorStatus());
                     case "0" -> { return; }
                     default -> System.out.println("Opção inválida.");
                 }
@@ -41,13 +41,16 @@ public class OperacoesRelatorio {
         }
     }
 
-    private void exibir(List<String> resultados) {
+    private void exibir(String titulo, String[] colunas, List<String[]> resultados) {
+        System.out.println("\n--- " + titulo + " ---");
         if (resultados.isEmpty()) {
             System.out.println("Nenhum resultado encontrado.");
-        } else {
-            for (String resultado : resultados) {
-                System.out.println(resultado);
-            }
+            return;
+        }
+        System.out.printf("%-30s | %s%n", colunas[0], colunas[1]);
+        System.out.println("-".repeat(50));
+        for (String[] linha : resultados) {
+            System.out.printf("%-30s | %s%n", linha[0], linha[1]);
         }
     }
 }
